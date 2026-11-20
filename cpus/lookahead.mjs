@@ -24,10 +24,16 @@ import { createLoopGuard } from './learned/loopguard.mjs';
 // What the seat sees, without the revision: if it is the same after a move, the move changed nothing.
 const looks = (query) => { const { revision, ...rest } = query.observation ?? {}; return JSON.stringify(rest); };
 
+// what a CPU that reads the effects of cards (reads=full) adds to the default weights of the evaluation (cpus/lookahead/eval.mjs): a card a delayed effect will destroy is worth nothing, a [負荷] on a card
+// counts, and the terms for what the two decks of the control kind win with (狂気カウンター, [負荷] on the user, the trash) have a value. Not given to reads=basic: its matches are the ones made before.
+const FULL_READS_WEIGHTS = { doomedKeep: 0, loadAware: 1, madnessCards: 1, madness: 40, userLoad: 1, trash: 0.3 };
+// and, for a persona, what reads=full sets after the persona's own weights (the persona file is the one reads=basic plays with and is not touched): the control persona counts the cards in hand more
+const FULL_READS_PERSONA = {};
+
 // the weights of the evaluation the CPU values states with: the defaults, the persona's, and the w_* of the spec
 function weightsOf(params) {
   // a CPU that reads the effects of cards (reads=full) values a card that is about to be destroyed by a delayed effect as nothing, unless the persona or the spec says otherwise
-  const weights = { ...DEFAULT_WEIGHTS, ...(params.reads === 'basic' ? {} : { doomedKeep: 0 }), ...(params.persona ? weightsFor(params.persona) : {}) };
+  const weights = { ...DEFAULT_WEIGHTS, ...(params.reads === 'basic' ? {} : FULL_READS_WEIGHTS), ...(params.persona ? weightsFor(params.persona) : {}), ...(params.reads === 'basic' ? {} : (FULL_READS_PERSONA[params.persona] ?? {})) };
   for (const [key, value] of Object.entries(params)) if (key.startsWith('w_') && Number.isFinite(Number(value))) weights[key.slice(2)] = Number(value);
   return weights;
 }
