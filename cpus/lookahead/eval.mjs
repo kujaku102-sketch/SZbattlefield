@@ -49,7 +49,8 @@ function banChance(n, t) {
 // how near n counters are to the ban above t: the chance of the roll, and a share of how far the average total (3.5 a die) is from t
 const nearness = (n, t) => { if (!(n > 0)) return 0; const p = banChance(n, t); const reach = Math.min(1, (3.5 * n) / Math.max(1, t)); return p + (1 - p) * 0.4 * reach * reach; };
 const hasKeyword = (card, name) => (card.compiled?.keywords ?? []).some((k) => k.name === name && k.intrinsic !== false) || (card.grantedKeywords ?? []).includes(name);
-const userCeiling = (player) => Math.max(0, num(player.user?.maxStr) - num(player.load));
+// the engine's own threshold for a user (core/turn.js checkMadnessOfUser): the user's maximum STR as the card gives it (a [負荷] on the user is not taken off it there) + 15
+const userCeiling = (player) => Math.max(0, num(player.user?.maxStr));
 
 function side(player, w, doomed) {
   let board = 0; let ready = 0; let shield = 0;
