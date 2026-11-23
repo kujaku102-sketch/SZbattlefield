@@ -31,14 +31,14 @@ const FULL_READS_WEIGHTS = { doomedKeep: 0, loadAware: 1, madnessCards: 1, madne
 const FULL_READS_PERSONA = {};
 
 // the weights of the evaluation the CPU values states with: the defaults, the persona's, and the w_* of the spec
-function weightsOf(params) {
+export function weightsOf(params) {
   // a CPU that reads the effects of cards (reads=full) values a card that is about to be destroyed by a delayed effect as nothing, unless the persona or the spec says otherwise
   const weights = { ...DEFAULT_WEIGHTS, ...(params.reads === 'basic' ? {} : FULL_READS_WEIGHTS), ...(params.persona ? weightsFor(params.persona) : {}), ...(params.reads === 'basic' ? {} : (FULL_READS_PERSONA[params.persona] ?? {})) };
   for (const [key, value] of Object.entries(params)) if (key.startsWith('w_') && Number.isFinite(Number(value))) weights[key.slice(2)] = Number(value);
   return weights;
 }
 // what the sim reads for this CPU (the harness hands it to the sim; nothing here depends on it)
-const simReadsOf = (params) => (params.reads === 'basic' ? 'basic' : { mode: 'full', weights: weightsOf(params), budget: Number(params.window_budget ?? 0) });
+export const simReadsOf = (params) => (params.reads === 'basic' ? 'basic' : { mode: 'full', weights: weightsOf(params), budget: Number(params.window_budget ?? 0) });
 
 export default {
   id: 'lookahead',

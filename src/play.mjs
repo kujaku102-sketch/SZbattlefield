@@ -84,7 +84,7 @@ export async function playGame({ gameDir, job, cpus, limits, record: oreOut = nu
   const result = {
     job: job.id, seed: job.seed, decks: { 'seat-a': job.deckA, 'seat-b': job.deckB }, users: { 'seat-a': userOf(job.deckA, startIds), 'seat-b': userOf(job.deckB, startIds) }, cpus: job.cpus,
     status: 'error', firstSeat: null, outcome: null, turns: null, commands: 0, anomalies, wallMs: 0, hash: null,
-    choose: [], planning: [], queryMs: [], submitMs: []
+    choose: [], chooseSeat: [], planning: [], queryMs: [], submitMs: []
   };
   try {
     const created = g.authority.createMatchAuthority({
@@ -234,7 +234,7 @@ export async function playGame({ gameDir, job, cpus, limits, record: oreOut = nu
           if (line) oreLines.push(line);
         } catch (error) { note('record_error', { rev: status.revision, message: String(error?.message ?? error), stack: String(error?.stack ?? '').split(String.fromCharCode(10)).slice(0, 3).join(' | ') }); }
       }
-      result.choose.push(round(chooseMs)); result.planning.push(round(planning)); result.queryMs.push(round(queryMs));
+      result.choose.push(round(chooseMs)); result.chooseSeat.push(SEATS.indexOf(actor)); result.planning.push(round(planning)); result.queryMs.push(round(queryMs));
       const ts = process.hrtime.bigint();
       trace?.before(authority.engineState);
       style?.before(authority.engineState, SEATS.indexOf(actor), intent.value?.action);
@@ -314,6 +314,7 @@ export async function playGame({ gameDir, job, cpus, limits, record: oreOut = nu
     if (shadow) result.shadow = shadowStats;
     const counters = Object.fromEntries(SEATS.filter((seat) => cpus[seat].counters).map((seat) => [seat, cpus[seat].counters]));
     if (Object.keys(counters).length > 0) result.cpuStats = counters;
+    if (limits.logGrep) { const re = new RegExp(limits.logGrep); result.logHits = (authority.engineState.log ?? []).filter((entry) => re.test(entry.text)).map((entry) => [entry.actor ?? null, String(entry.text).slice(0, 160)]); }
     if (trace) result.trace = trace.result(authority.engineState.firstPlayer === 'player' ? 0 : 1);
     if (limits.keepRecord) result.record = record;
   } catch (error) {

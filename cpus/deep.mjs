@@ -7,11 +7,11 @@
 // The value of a move is that evaluation, averaged over the K determinized states, less the same for ending the turn at once. The best move is played when it is worth more than
 // `margin`; else the current CPU's move (view.baseline()), as in lookahead (it also covers the kinds of move the sim has no call for).
 //
-// Parameters (CPU spec `deep?k=3&top=4&own=4&opp=4&margin=0.01`): k = determinized states, top = how many moves (best by one move of look-ahead) are played out,
+// Parameters (CPU spec `deep?k=3&top=4&own=4&opp=4&margin=0.01`, plus reads / window_budget / persona / w_* as in cpus/lookahead.mjs): k = determinized states, top = how many moves (best by one move of look-ahead) are played out,
 // own / opp = the most moves played for each side after the move, margin = the least gain worth a move.
 // This file may import only files of this folder (checked when it is loaded).
-import { evaluate, DEFAULT_WEIGHTS } from './lookahead/eval.mjs';
-import { weightsFor } from './personas/index.mjs';
+import { evaluate } from './lookahead/eval.mjs';
+import { weightsOf, simReadsOf } from './lookahead.mjs';
 import { playout } from './lookahead/playout.mjs';
 import { createLoopGuard } from './learned/loopguard.mjs';
 
@@ -27,8 +27,9 @@ export default {
     const ownDepth = Math.max(0, Number(params.own ?? 4));
     const oppDepth = Math.max(0, Number(params.opp ?? 4));
     const margin = Number(params.margin ?? 0.01);
-    const weights = { ...DEFAULT_WEIGHTS, ...(params.persona ? weightsFor(params.persona) : {}) };
-    for (const [key, value] of Object.entries(params)) if (key.startsWith('w_') && Number.isFinite(Number(value))) weights[key.slice(2)] = Number(value);
+    // the weights and the reads are lookahead's (cpus/lookahead.mjs): reads=full (default) reads the Sp, the effects, the registry and the mounts and answers the windows a move opens (also the moves of the play-out);
+    // reads=basic is the deep of the tables made before (the same moves, the same states)
+    const weights = weightsOf(params);
     let last = { revision: -1, id: -1 };
     let turn = null;
     let pending = null;
@@ -63,6 +64,7 @@ export default {
 
     return {
       needsSim: true,
+      simReads: simReadsOf(params),
       counters,
       get lastDecision() { return lastDecision; },
       choose(view) {
