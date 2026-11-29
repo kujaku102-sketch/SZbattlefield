@@ -52,6 +52,9 @@ on:
       base_ore_run:
         description: 'optional: the run id of an earlier run whose joined records (artifact bundle-ore) are learned from too'
         default: ''
+      teacher:
+        description: 'the CPU that makes the records (the teacher), a CPU spec: lookahead (the default, as before) or a deep setting such as deep?k=2&top=3&own=4&opp=2 (letters, digits and ? & = . _ - only); the persona below is added to it'
+        default: 'lookahead'
       persona:
         description: 'the persona of the teacher that makes the records (a file name of cpus/personas/, e.g. control; empty = the default evaluation). One persona to a run.'
         default: ''
@@ -157,6 +160,7 @@ jobs:
           SEEDS: ${{ inputs.record_seeds }}
           TABLE: ${{ matrix.table }}
           SHARD: ${{ matrix.shard }}
+          TEACHER: ${{ inputs.teacher }}
           PERSONA: ${{ inputs.persona }}
           DECKS: ${{ inputs.decks }}
           STUDENT_RUN: ${{ inputs.student_run }}
@@ -165,7 +169,10 @@ jobs:
         run: |
           decks=(); [ -n "$DECKS" ] && decks=(--decks "$DECKS")
           sim=(); [ "$SIM_PRIOR" = "seen" ] && sim=(--sim-prior seen)
-          teacher="lookahead${PERSONA:+?persona=$PERSONA}"       # the teacher plays with the persona's evaluation
+          base="${TEACHER:-lookahead}"
+          case "$base" in *[!A-Za-z0-9?\&=._-]*) echo "teacher: letters, digits and ? & = . _ - only" >&2; exit 1 ;; esac
+          sep="?"; case "$base" in *\?*) sep="&" ;; esac
+          teacher="$base${PERSONA:+${sep}persona=$PERSONA}"       # the teacher plays with the persona's evaluation
           if [ -n "$STUDENT_RUN" ]; then
             # DAgger: the student of the earlier run plays, the teacher looks at every decision the student makes and writes what it would have done
             student="cpus/forged-loop$STUDENT_ROUND.mjs"
